@@ -1,0 +1,3516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Government Land Inventory System - Professional Edition</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-storage-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1a4b8c;
+            --primary-dark: #0e3a6f;
+            --secondary: #27ae60;
+            --accent: #3498db;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --gray-light: #f8f9fc;
+            --gray-border: #e5e9f2;
+            --text-primary: #2c3e50;
+            --text-secondary: #7f8c8d;
+            --shadow: 0 8px 30px rgba(0,0,0,0.12);
+            --firebase: #FFA611;
+            --revision: #8e44ad;
+        }
+
+        html, body {
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .container {
+            height: 100vh;
+            margin: 0;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* LOGIN MODAL */
+        #loginModal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .login-container {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            border-top: 4px solid var(--primary);
+            text-align: center;
+        }
+
+        .login-container h2 {
+            color: var(--primary);
+            margin-bottom: 30px;
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .login-input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .login-input-group label {
+            display: block;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .login-input-group input {
+            width: 100%;
+            padding: 14px 15px;
+            border: 2px solid var(--gray-border);
+            border-radius: 8px;
+            background: white;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .login-input-group input:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(26,75,140,0.1);
+        }
+
+        .login-button {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 10px;
+        }
+
+        .login-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(26,75,140,0.3);
+        }
+
+        .login-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .login-error {
+            color: var(--danger);
+            font-size: 0.85rem;
+            margin-top: 5px;
+            min-height: 20px;
+        }
+
+        .login-logo {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+        }
+
+        .login-logo i {
+            font-size: 36px;
+            color: white;
+        }
+
+        .login-footer {
+            margin-top: 25px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            border-top: 1px solid var(--gray-border);
+            padding-top: 15px;
+        }
+
+        .login-attempts {
+            font-size: 0.75rem;
+            color: var(--warning);
+            margin-top: 10px;
+            font-weight: 500;
+        }
+
+        /* MAIN CONTENT */
+        #mainContent {
+            display: none;
+            width: 100%;
+            height: 100%;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 3px solid var(--secondary);
+            flex-shrink: 0;
+        }
+
+        .header-title h1 {
+            font-size: 1.6em;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .header-title p {
+            font-size: 0.8em;
+            opacity: 0.9;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-stats {
+            display: flex;
+            gap: 20px;
+            background: rgba(255,255,255,0.1);
+            padding: 8px 20px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+        }
+
+        .header-stat-item {
+            text-align: center;
+        }
+
+        .header-stat-label {
+            font-size: 0.7em;
+            opacity: 0.8;
+            text-transform: uppercase;
+        }
+
+        .header-stat-value {
+            font-size: 1.3em;
+            font-weight: 700;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 20px;
+            background: white;
+            border-bottom: 1px solid var(--gray-border);
+            flex-shrink: 0;
+        }
+
+        .indicator {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .indicator.on { background: #e8f6ef; color: var(--secondary); border: 1px solid #d5f0e1; }
+        .indicator.off { background: #fdeaea; color: var(--danger); border: 1px solid #f9d6d6; }
+        .indicator.firebase { background: #fff3e0; color: var(--firebase); border: 1px solid #ffe0b2; }
+        .indicator.revision { background: #f4ecf7; color: var(--revision); border: 1px solid #d9b8e3; }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85rem;
+            background: rgba(52, 152, 219, 0.1);
+            padding: 4px 12px;
+            border-radius: 20px;
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .logout-btn {
+            background: transparent !important;
+            color: var(--danger) !important;
+            padding: 4px 8px !important;
+            font-size: 0.75rem !important;
+            border: 1px solid var(--danger) !important;
+            box-shadow: none !important;
+        }
+
+        /* Main Content Area - Adjusted for more table space */
+        .main-content {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            background: var(--gray-light);
+        }
+
+        /* Left Panel - Form (40% width) */
+        .left-panel {
+            width: 40%;
+            background: white;
+            border-right: 1px solid var(--gray-border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 12px 20px;
+            background: white;
+            border-bottom: 2px solid var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .panel-header h2 {
+            font-size: 1.2em;
+            color: var(--primary);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            scrollbar-width: thin;
+        }
+
+        /* Right Panel - Map & Records (60% width) */
+        .right-panel {
+            width: 60%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Map Section - 40% of right panel */
+        .map-container {
+            height: 40%;
+            background: #1a1a1a;
+            position: relative;
+            border-bottom: 3px solid var(--primary);
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+            z-index: 1;
+        }
+
+        .map-overlay {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .map-layer-btn {
+            background: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.75em;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .map-layer-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .gps-accuracy-panel {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+            display: flex;
+            gap: 12px;
+            font-size: 0.8em;
+            z-index: 1000;
+            flex-wrap: wrap;
+        }
+
+        .coord-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .coord-label {
+            opacity: 0.7;
+            font-size: 0.75em;
+        }
+
+        .coord-value {
+            font-family: monospace;
+            font-weight: 600;
+            color: var(--warning);
+        }
+
+        /* GPS Status Bar */
+        .gps-status-bar {
+            background: white;
+            padding: 8px 15px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid var(--gray-border);
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+
+        .gps-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--gray-light);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+        }
+
+        .gps-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .gps-dot.excellent { background: var(--secondary); }
+        .gps-dot.good { background: #2ecc71; }
+        .gps-dot.fair { background: var(--warning); }
+        .gps-dot.poor { background: var(--danger); }
+
+        .accuracy-meter-container {
+            flex: 1;
+            max-width: 200px;
+        }
+
+        .accuracy-meter {
+            height: 5px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .accuracy-fill {
+            height: 100%;
+            transition: width 0.3s;
+        }
+
+        .accuracy-fill.excellent { background: var(--secondary); }
+        .accuracy-fill.good { background: #2ecc71; }
+        .accuracy-fill.fair { background: var(--warning); }
+        .accuracy-fill.poor { background: var(--danger); }
+
+        .auto-gps-toggle {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.8em;
+            cursor: pointer;
+            padding: 3px 8px;
+            background: var(--gray-light);
+            border-radius: 20px;
+        }
+
+        .auto-gps-toggle.active {
+            border: 1px solid var(--secondary);
+            background: #e8f5e9;
+        }
+
+        .auto-gps-toggle input {
+            width: 14px;
+            height: 14px;
+            cursor: pointer;
+        }
+
+        /* Form Styles - Compact */
+        .form-group {
+            margin-bottom: 10px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 3px;
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 0.75em;
+        }
+
+        .form-group label.required::after {
+            content: " *";
+            color: var(--danger);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 6px 10px;
+            border: 1px solid var(--gray-border);
+            border-radius: 4px;
+            font-size: 0.85em;
+            transition: all 0.2s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(26,75,140,0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .location-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #f8f9fc 100%);
+            border-left: 3px solid var(--primary);
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+
+        .location-card h4 {
+            color: var(--primary);
+            margin-bottom: 8px;
+            font-size: 0.85em;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .registration-type-toggle {
+            display: flex;
+            margin: 10px 0;
+            background: var(--gray-light);
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid var(--gray-border);
+        }
+
+        .registration-type-toggle button {
+            flex: 1;
+            padding: 8px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.8em;
+            transition: all 0.2s;
+        }
+
+        .registration-type-toggle button.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .titled-fields {
+            display: none;
+            background: #f0f9ff;
+            border-left: 3px solid var(--primary);
+            padding: 12px;
+            border-radius: 6px;
+            margin: 12px 0;
+            border: 1px solid var(--primary);
+        }
+
+        .titled-fields.show {
+            display: block;
+        }
+
+        .titled-fields h4 {
+            color: var(--primary);
+            margin-bottom: 10px;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border-bottom: 1px solid var(--primary);
+            padding-bottom: 5px;
+        }
+
+        /* Document Upload */
+        .document-upload {
+            border: 2px dashed var(--primary);
+            padding: 12px;
+            text-align: center;
+            border-radius: 6px;
+            background: #f0f8ff;
+            cursor: pointer;
+            margin: 8px 0;
+        }
+
+        .document-upload input[type="file"] {
+            display: none;
+        }
+
+        .document-upload label {
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .upload-icon {
+            font-size: 1.5em;
+            color: var(--primary);
+        }
+
+        .upload-text {
+            font-weight: 600;
+            font-size: 0.8em;
+            color: var(--primary);
+        }
+
+        .document-list {
+            margin-top: 8px;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+
+        .document-item {
+            background: white;
+            border: 1px solid var(--gray-border);
+            padding: 5px 8px;
+            border-radius: 4px;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.8em;
+        }
+
+        .document-info {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .document-remove {
+            color: var(--danger);
+            cursor: pointer;
+            font-weight: bold;
+            padding: 2px 5px;
+        }
+
+        .document-remove:hover {
+            background: #fee;
+            border-radius: 3px;
+        }
+
+        .document-error {
+            color: var(--danger);
+            font-size: 0.75em;
+            margin-top: 3px;
+            display: none;
+        }
+
+        .document-error.show {
+            display: block;
+        }
+
+        .document-required-badge {
+            background: var(--danger);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 0.65em;
+            margin-left: 6px;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.8em;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-success { background: var(--secondary); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-warning { background: var(--warning); color: white; }
+        .btn-info { background: var(--accent); color: white; }
+        .btn-firebase { background: linear-gradient(135deg, #FFA611 0%, #F57C00 100%); color: white; }
+        .btn-sm { padding: 4px 8px; font-size: 0.7em; }
+
+        .action-group {
+            display: flex;
+            gap: 6px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        /* Status Badges */
+        .badge {
+            padding: 2px 5px;
+            border-radius: 12px;
+            font-size: 0.65em;
+            font-weight: 600;
+        }
+
+        .badge-titled { background: #d4edda; color: #155724; }
+        .badge-untitled { background: #f8d7da; color: #721c24; }
+        .badge-docs { background: var(--primary); color: white; cursor: pointer; }
+        .badge-rejected { background: var(--danger); color: white; }
+        .badge-approved { background: var(--secondary); color: white; }
+        .badge-pending { background: var(--warning); color: white; }
+
+        /* Records Section - More Space */
+        .records-container {
+            flex: 1;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .records-header {
+            padding: 8px 15px;
+            border-bottom: 2px solid var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .records-header h3 {
+            font-size: 0.95em;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .table-wrapper {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 15px 10px 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.75em;
+        }
+
+        th {
+            background: var(--primary);
+            color: white;
+            padding: 8px 6px;
+            font-weight: 500;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            text-align: left;
+        }
+
+        td {
+            padding: 6px;
+            border-bottom: 1px solid var(--gray-border);
+        }
+
+        tr:hover {
+            background: var(--gray-light);
+            cursor: pointer;
+        }
+
+        /* Storage Panel - Compact */
+        .storage-panel {
+            background: white;
+            border-radius: 6px;
+            padding: 10px;
+            margin: 8px 15px;
+            border: 1px solid var(--gray-border);
+            flex-shrink: 0;
+        }
+
+        .storage-bar {
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            margin: 6px 0;
+            overflow: hidden;
+        }
+
+        .storage-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--secondary), var(--primary));
+            transition: width 0.5s;
+        }
+
+        .storage-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+
+        /* Log Container - Compact */
+        .log-container {
+            background: var(--gray-light);
+            border-radius: 6px;
+            overflow: hidden;
+            max-height: 100px;
+            margin: 0 15px 10px 15px;
+            border: 1px solid var(--gray-border);
+            flex-shrink: 0;
+        }
+
+        .log-header {
+            padding: 6px 10px;
+            background: white;
+            border-bottom: 1px solid var(--gray-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .log-content {
+            padding: 6px;
+            overflow-y: auto;
+            max-height: 60px;
+        }
+
+        .log-entry {
+            padding: 4px 6px;
+            margin-bottom: 3px;
+            background: white;
+            border-radius: 3px;
+            border-left: 2px solid var(--accent);
+            font-size: 0.7rem;
+        }
+
+        .log-entry.success { border-left-color: var(--secondary); }
+        .log-entry.warning { border-left-color: var(--warning); }
+        .log-entry.error { border-left-color: var(--danger); }
+        .log-entry.firebase { border-left-color: var(--firebase); }
+        .log-entry.revision { border-left-color: var(--revision); }
+
+        .log-time {
+            color: var(--text-secondary);
+            font-size: 0.6rem;
+        }
+
+        /* Notification Badge */
+        .notification-badge {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            margin-left: 8px;
+        }
+
+        .notification-count {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--danger);
+            color: white;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            font-size: 0.6rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .notification-icon-btn {
+            background: transparent !important;
+            color: var(--primary) !important;
+            padding: 6px !important;
+            width: 32px !important;
+            height: 32px !important;
+        }
+
+        .notification-icon-btn.has-notifications {
+            color: var(--danger) !important;
+            animation: pulse 1.5s infinite;
+        }
+
+        /* Preview Modal */
+        .preview-panel {
+            display: none;
+            background: white;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 10px 15px;
+            border: 1px solid var(--gray-border);
+            border-left: 3px solid var(--primary);
+            box-shadow: var(--shadow);
+            flex-shrink: 0;
+        }
+
+        .preview-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            font-size: 0.8rem;
+        }
+
+        .preview-item {
+            margin-bottom: 5px;
+        }
+
+        .preview-label {
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.7rem;
+        }
+
+        .preview-value {
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+
+        /* Backup Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.95);
+            z-index: 5000;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            max-width: 450px;
+            width: 90%;
+            border: 1px solid var(--gray-border);
+            box-shadow: var(--shadow);
+        }
+
+        .modal h3 {
+            margin-top: 0;
+            color: var(--primary);
+            border-bottom: 1px solid var(--gray-light);
+            padding-bottom: 10px;
+        }
+
+        /* Auto Backup Notification */
+        .auto-backup-notification {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            z-index: 4000;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            animation: slideUp 0.3s ease-out;
+            font-size: 0.85em;
+        }
+
+        .firebase-sync-notification {
+            background: linear-gradient(135deg, var(--firebase) 0%, #F57C00 100%) !important;
+        }
+
+        .revision-notification {
+            background: linear-gradient(135deg, var(--revision) 0%, #6c3483 100%) !important;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateX(-50%) translateY(100px); opacity: 0; }
+            to { transform: translateX(-50%) translateY(0); opacity: 1; }
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.7); }
+            70% { box-shadow: 0 0 0 6px rgba(231, 76, 60, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); }
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .left-panel { width: 45%; }
+            .right-panel { width: 55%; }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <!-- LOGIN MODAL -->
+    <div id="loginModal">
+        <div class="login-container">
+            <div class="login-logo">
+                <i class="fa-solid fa-landmark"></i>
+            </div>
+            <h2><i class="fa-solid fa-lock"></i> LAND INVENTORY ACCESS</h2>
+            
+            <div class="login-input-group">
+                <label for="username"><i class="fa-solid fa-user"></i> EMAIL</label>
+                <input type="email" id="username" placeholder="Enter your email" autocomplete="username">
+            </div>
+            
+            <div class="login-input-group">
+                <label for="password"><i class="fa-solid fa-key"></i> PASSWORD</label>
+                <input type="password" id="password" placeholder="Enter password" autocomplete="current-password">
+            </div>
+            
+            <div class="login-error" id="loginError"></div>
+            <div class="login-attempts" id="loginAttempts">Attempts remaining: 5</div>
+            
+            <button class="login-button" id="loginButton">
+                <i class="fa-solid fa-right-to-bracket"></i> LOGIN TO SYSTEM
+            </button>
+            
+            <div class="login-footer">
+                <p><i class="fa-solid fa-triangle-exclamation"></i> Authorized Personnel Only</p>
+                <p style="font-size: 0.7rem;">Government Land Inventory Data Collection Tool</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div id="mainContent">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-title">
+                <h1>🏛️ Government Land Inventory Data Tool</h1>
+                <p>
+                    <span>📍 GPS Accuracy: 3-20m Required</span>
+                </p>
+            </div>
+            <div class="header-stats" id="headerStats">
+                <div class="header-stat-item">
+                    <div class="header-stat-label">Total Parcels</div>
+                    <div class="header-stat-value" id="headerTotalParcels">0</div>
+                </div>
+                <div class="header-stat-item">
+                    <div class="header-stat-label">Total Hectares</div>
+                    <div class="header-stat-value" id="headerTotalArea">0</div>
+                </div>
+                <div class="header-stat-item">
+                    <div class="header-stat-label">Titled</div>
+                    <div class="header-stat-value" id="headerTitled">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span id="net-label" class="indicator on">ONLINE</span>
+                <span id="firebase-status-ind" class="indicator firebase" style="display: none;">
+                    <i class="fa-solid fa-cloud"></i> FIREBASE
+                </span>
+                <span id="revision-status-ind" class="indicator revision" style="display: none;">
+                    <i class="fa-solid fa-clock-rotate-left"></i> REVISION
+                </span>
+                <div class="user-info" id="userInfo">
+                    <i class="fa-solid fa-user-check"></i>
+                    <span id="loggedInUser">User</span>
+                    <button class="logout-btn" onclick="initiateLogout()" title="Logout">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+                <div class="notification-badge" id="notificationBadge" style="display: none;">
+                    <button class="notification-icon-btn" onclick="showAllNotifications()" id="notificationButton" title="Notifications">
+                        <i class="fa-solid fa-bell"></i>
+                        <span class="notification-count" id="notificationCount">0</span>
+                    </button>
+                </div>
+            </div>
+            <span style="font-size: 0.9rem; font-weight: bold; color: var(--primary);">DATA COLLECTOR MODULE</span>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="main-content">
+            <!-- Left Panel - Form -->
+            <div class="left-panel">
+                <div class="panel-header">
+                    <h2>📋 Land Parcel Entry Form</h2>
+                    <div>
+                        <span class="badge badge-primary" id="recordId">New Record</span>
+                    </div>
+                </div>
+                <div class="form-container">
+                    <form id="landForm">
+                        <!-- Property ID -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="required">Record ID</label>
+                                <input type="text" class="form-control" id="recordIdDisplay" readonly value="Not generated yet">
+                            </div>
+                            <!-- The separate Property Name field has been removed -->
+                        </div>
+
+                        <!-- 📍 Administrative Location - MOVED TO TOP -->
+                        <div class="location-card">
+                            <h4>📍 Administrative Location</h4>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="required">District</label>
+                                    <input type="text" class="form-control" id="district" required placeholder="e.g., Kampala">
+                                </div>
+                                <div class="form-group">
+                                    <label class="required">Subcounty</label>
+                                    <input type="text" class="form-control" id="subcounty" required placeholder="e.g., Kyadondo">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="required">Parish</label>
+                                    <input type="text" class="form-control" id="parish" required placeholder="e.g., Bukoto">
+                                </div>
+                                <div class="form-group">
+                                    <label class="required">Village</label>
+                                    <input type="text" class="form-control" id="village" required placeholder="e.g., Kisaasi">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Registration Type Toggle -->
+                        <div class="registration-type-toggle" id="registrationTypeToggle">
+                            <button id="titledToggle" class="active" onclick="setRegistrationType('titled')">
+                                <i class="fa-solid fa-file-contract"></i> Titled
+                            </button>
+                            <button id="untitledToggle" onclick="setRegistrationType('untitled')">
+                                <i class="fa-solid fa-file-alt"></i> Untitled
+                            </button>
+                        </div>
+
+                        <!-- Titled Fields -->
+                        <div id="titledFields" class="titled-fields">
+                            <h4>📄 Title Information <span class="document-required-badge">Documents Required</span></h4>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="required">Plot Number</label>
+                                    <input type="text" class="form-control" id="plotNumber" placeholder="e.g., Plot 12">
+                                </div>
+                                <div class="form-group">
+                                    <label class="required">Block Number</label>
+                                    <input type="text" class="form-control" id="blockNumber" placeholder="e.g., Block 3">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="required">Registered Proprietor</label>
+                                <input type="text" class="form-control" id="registeredProprietor" placeholder="Name on title">
+                            </div>
+                            
+                            <!-- Document Upload -->
+                            <div class="form-group">
+                                <label class="required">Title Documents</label>
+                                <div class="document-upload" onclick="document.getElementById('titleFiles').click()">
+                                    <input type="file" id="titleFiles" multiple accept=".pdf,.jpg,.jpeg,.png" onchange="handleDocumentUpload(event)">
+                                    <label>
+                                        <div class="upload-icon">📎</div>
+                                        <div class="upload-text">Click to upload</div>
+                                        <div style="font-size: 0.7em; color: #666;">PDF, JPG, PNG (Max 10MB)</div>
+                                    </label>
+                                </div>
+                                <div id="documentList" class="document-list"></div>
+                                <div id="documentError" class="document-error">At least one document required</div>
+                            </div>
+                        </div>
+
+                        <!-- Owner / Registered Proprietor - RENAMED and now single field -->
+                        <div class="form-group">
+                            <label class="required">Owner / Registered Proprietor</label>
+                            <textarea class="form-control" id="ownershipDetails" required rows="2" placeholder="Full name of proprietor or institution..."></textarea>
+                        </div>
+
+                        <!-- Land Details -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="required">Land Use</label>
+                                <select class="form-control" id="landUseType" required>
+                                    <option value="">Select type</option>
+                                    <option value="Agricultural">Agricultural</option>
+                                    <option value="Residential">Residential</option>
+                                    <option value="Commercial">Commercial</option>
+                                    <option value="Institutional">Institutional</option>
+                                    <option value="Industrial">Industrial</option>
+                                    <option value="Conservation">Conservation</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="required">Tenure</label>
+                                <select class="form-control" id="tenureType" required>
+                                    <option value="">Select tenure</option>
+                                    <option value="Freehold">Freehold</option>
+                                    <option value="Leasehold">Leasehold</option>
+                                    <option value="Customary">Customary</option>
+                                    <option value="Mailo">Mailo</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Area -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="required">Area (Hectares)</label>
+                                <input type="number" class="form-control" id="area" required step="0.01" min="0.01" placeholder="e.g., 5.25">
+                            </div>
+                        </div>
+
+                        <!-- Remarks -->
+                        <div class="form-group">
+                            <label>Remarks / Additional Notes</label>
+                            <textarea class="form-control" id="remarks" rows="2" placeholder="Any additional observations..."></textarea>
+                        </div>
+
+                        <!-- Data Collector -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="required">Data Collector</label>
+                                <input type="text" class="form-control" id="dataCollector" required placeholder="Your name & title">
+                            </div>
+                            <div class="form-group">
+                                <label class="required">Date</label>
+                                <input type="date" class="form-control" id="collectionDate" required>
+                            </div>
+                        </div>
+
+                        <!-- Hidden inputs for coordinates -->
+                        <input type="hidden" id="latitude">
+                        <input type="hidden" id="longitude">
+                        <input type="hidden" id="gpsAccuracy">
+                        <input type="hidden" id="positionSource">
+
+                        <!-- Action Buttons -->
+                        <div class="action-group">
+                            <button type="button" class="btn btn-primary" onclick="saveData()" id="submitBtn">
+                                💾 Save Record
+                            </button>
+                            <button type="button" class="btn btn-success" onclick="exportToCSV()">
+                                📥 Export CSV
+                            </button>
+                            <button type="button" class="btn btn-danger" onclick="clearForm()">
+                                🗑️ Clear
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Right Panel - Map & Records (More space for records) -->
+            <div class="right-panel">
+                <!-- Map Container -->
+                <div class="map-container">
+                    <div id="map"></div>
+                    
+                    <!-- Map Controls -->
+                    <div class="map-overlay">
+                        <button class="map-layer-btn active" id="satelliteBtn" onclick="setMapLayer('satellite')">
+                            🛰️ Sat
+                        </button>
+                        <button class="map-layer-btn" id="streetBtn" onclick="setMapLayer('street')">
+                            🗺️ Street
+                        </button>
+                        <button class="map-layer-btn" onclick="centerOnGPS()" id="centerGpsBtn">
+                            📍 Center
+                        </button>
+                    </div>
+
+                    <!-- GPS Accuracy Panel -->
+                    <div class="gps-accuracy-panel">
+                        <div class="coord-item">
+                            <span class="coord-label">Lat:</span>
+                            <span class="coord-value" id="displayLat">--</span>
+                        </div>
+                        <div class="coord-item">
+                            <span class="coord-label">Lng:</span>
+                            <span class="coord-value" id="displayLng">--</span>
+                        </div>
+                        <div class="coord-item">
+                            <span class="coord-label">Acc:</span>
+                            <span class="coord-value" id="displayAccuracy">--</span>
+                        </div>
+                        <div class="coord-item">
+                            <span class="coord-label">Src:</span>
+                            <span class="coord-value" id="markerSource">GPS</span>
+                        </div>
+                        <button class="btn btn-sm btn-secondary" onclick="clearMapLocation()" style="margin-left: auto;">
+                            Clear
+                        </button>
+                    </div>
+                </div>
+
+                <!-- GPS Status Bar -->
+                <div class="gps-status-bar">
+                    <div class="gps-indicator">
+                        <span class="gps-dot" id="gpsDot"></span>
+                        <span id="gpsStatus">Acquiring GPS...</span>
+                    </div>
+                    <div class="accuracy-meter-container">
+                        <div class="accuracy-meter">
+                            <div class="accuracy-fill" id="accuracyMeter" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="auto-gps-toggle active" id="autoGpsToggle" onclick="toggleAutoGPS()">
+                        <input type="checkbox" id="autoGpsCheckbox" checked onchange="toggleAutoGPS()">
+                        <label for="autoGpsCheckbox">Auto GPS</label>
+                    </div>
+                    <div id="gpsLockWarning" style="color: var(--danger); font-size: 0.75em; display: none;">
+                        ⚠️ Accuracy 3-20m required
+                    </div>
+                </div>
+
+                <!-- Records Section - More Space -->
+                <div class="records-container">
+                    <div class="records-header">
+                        <h3><i class="fa-solid fa-table"></i> Land Records</h3>
+                        <div>
+                            <button class="btn btn-sm btn-firebase" onclick="syncAllToFirebase()" id="syncBtn">
+                                <i class="fa-solid fa-cloud-upload-alt"></i>
+                            </button>
+                            <button class="btn btn-sm btn-info" onclick="refreshRecords()" id="refreshBtn">
+                                <i class="fa-solid fa-sync"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Location</th>
+                                    <th>Owner</th>
+                                    <th>Area</th>
+                                    <th>Status</th>
+                                    <th>Docs</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recordsTableBody">
+                                <tr>
+                                    <td colspan="7" style="text-align: center; padding: 20px;">
+                                        Loading records...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Preview Panel (appears when record selected) -->
+                    <div id="previewPanel" class="preview-panel">
+                        <h4 style="margin:0 0 10px 0; font-size:0.9rem;"><i class="fa-solid fa-eye"></i> Record Preview</h4>
+                        <div class="preview-grid" id="previewContent"></div>
+                        <button onclick="hidePreview()" class="btn btn-sm btn-secondary" style="width: 100%; margin-top: 10px;">
+                            <i class="fa-solid fa-times"></i> Close
+                        </button>
+                    </div>
+
+                    <!-- Storage Panel -->
+                    <div class="storage-panel">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-weight: 600; font-size:0.8rem;"><i class="fa-solid fa-database"></i> Storage</span>
+                            <span id="recordCount" style="font-size:0.7rem;">0 records</span>
+                        </div>
+                        <div class="storage-bar">
+                            <div id="storageFill" class="storage-fill" style="width: 0%"></div>
+                        </div>
+                        <div class="storage-info">
+                            <span id="storageUsed">0 MB</span>
+                            <span id="storageTotal">Calculating...</span>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px;">
+                            <button onclick="backupData()" class="btn btn-sm btn-info">
+                                <i class="fa-solid fa-download"></i> Backup
+                            </button>
+                            <button onclick="restoreData()" class="btn btn-sm btn-warning">
+                                <i class="fa-solid fa-upload"></i> Restore
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Log Container -->
+                    <div class="log-container">
+                        <div class="log-header">
+                            <h4 style="margin:0; font-size:0.8rem;"><i class="fa-solid fa-clipboard-list"></i> Activity</h4>
+                            <button onclick="clearLog()" class="btn btn-sm btn-secondary">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                        <div class="log-content" id="logContent"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Backup Modal -->
+    <div id="backupModal" class="modal-overlay">
+        <div class="modal">
+            <h3><i class="fa-solid fa-download"></i> Data Backup</h3>
+            <div style="margin: 15px 0;">
+                <button onclick="exportBackupJSON()" class="btn btn-info" style="width: 100%; margin-bottom: 8px;">
+                    <i class="fa-solid fa-code"></i> Backup as JSON
+                </button>
+                <button onclick="exportToCSV()" class="btn btn-success" style="width: 100%;">
+                    <i class="fa-solid fa-file-csv"></i> Backup as CSV
+                </button>
+            </div>
+            <button onclick="hideModal()" class="btn btn-secondary" style="width: 100%;">
+                <i class="fa-solid fa-times"></i> Close
+            </button>
+        </div>
+    </div>
+
+    <!-- Restore Modal -->
+    <div id="restoreModal" class="modal-overlay">
+        <div class="modal">
+            <h3><i class="fa-solid fa-upload"></i> Data Restore</h3>
+            <div style="margin: 15px 0;">
+                <input type="file" id="restoreFile" accept=".json" style="width: 100%; padding: 8px; border: 1px solid var(--gray-border); border-radius: 4px; font-size:0.8rem;">
+                <button onclick="restoreFromFile()" class="btn btn-warning" style="width: 100%; margin-top: 10px;">
+                    <i class="fa-solid fa-upload"></i> Restore from File
+                </button>
+            </div>
+            <div style="background: #fef9e7; padding: 10px; border-radius: 6px; margin-bottom: 10px; font-size:0.75rem;">
+                <i class="fa-solid fa-triangle-exclamation"></i> Warning: Restoring will replace all data
+            </div>
+            <button onclick="hideModal()" class="btn btn-secondary" style="width: 100%;">
+                <i class="fa-solid fa-times"></i> Close
+            </button>
+        </div>
+    </div>
+
+    <!-- Notifications -->
+    <div class="auto-backup-notification" id="autoBackupNotification">
+        <i class="fa-solid fa-shield-alt"></i>
+        <div><span>Auto-backup in progress...</span></div>
+    </div>
+    <div class="auto-backup-notification firebase-sync-notification" id="firebaseSyncNotification">
+        <i class="fa-solid fa-cloud-upload-alt"></i>
+        <div><span id="firebaseSyncMessage">Firebase sync...</span></div>
+    </div>
+    <div class="auto-backup-notification revision-notification" id="revisionNotification">
+        <i class="fa-solid fa-clock-rotate-left"></i>
+        <div><span>Revision Mode Active</span></div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // LOCAL DATABASE ENGINE (IndexedDB) - From LAVMIS
+        // =========================================================================
+        class LocalDatabase {
+            constructor() {
+                this.dbName = 'GovernmentLandInventoryDB';
+                this.storeName = 'landRecords';
+                this.logStoreName = 'activityLogs';
+                this.syncQueueName = 'syncQueue';
+                this.notificationsName = 'notifications';
+                this.db = null;
+            }
+
+            async init() {
+                return new Promise((resolve, reject) => {
+                    const request = indexedDB.open(this.dbName, 2);
+
+                    request.onupgradeneeded = (event) => {
+                        const db = event.target.result;
+                        
+                        if (!db.objectStoreNames.contains(this.storeName)) {
+                            const store = db.createObjectStore(this.storeName, { keyPath: 'id' });
+                            store.createIndex('propertyId', 'propertyId', { unique: true });
+                            store.createIndex('status', 'status', { unique: false });
+                            store.createIndex('syncStatus', 'syncStatus', { unique: false });
+                            store.createIndex('date', 'date', { unique: false });
+                            store.createIndex('firebaseId', 'firebaseId', { unique: false });
+                        }
+                        
+                        if (!db.objectStoreNames.contains(this.logStoreName)) {
+                            const logStore = db.createObjectStore(this.logStoreName, { keyPath: 'id', autoIncrement: true });
+                            logStore.createIndex('timestamp', 'timestamp', { unique: false });
+                            logStore.createIndex('type', 'type', { unique: false });
+                        }
+                        
+                        if (!db.objectStoreNames.contains(this.syncQueueName)) {
+                            const syncStore = db.createObjectStore(this.syncQueueName, { keyPath: 'id', autoIncrement: true });
+                            syncStore.createIndex('status', 'status', { unique: false });
+                            syncStore.createIndex('timestamp', 'timestamp', { unique: false });
+                        }
+                        
+                        if (!db.objectStoreNames.contains(this.notificationsName)) {
+                            const notifStore = db.createObjectStore(this.notificationsName, { keyPath: 'id', autoIncrement: true });
+                            notifStore.createIndex('read', 'read', { unique: false });
+                            notifStore.createIndex('timestamp', 'timestamp', { unique: false });
+                        }
+                    };
+
+                    request.onsuccess = (event) => {
+                        this.db = event.target.result;
+                        console.log("✅ Database initialized");
+                        resolve(this.db);
+                    };
+
+                    request.onerror = (event) => {
+                        console.error("Database error:", event.target.error);
+                        reject(event.target.error);
+                    };
+                });
+            }
+
+            async saveRecord(record) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction([this.storeName], 'readwrite');
+                    const store = tx.objectStore(this.storeName);
+                    const request = store.put(record);
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            }
+
+            async getAllRecords() {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction([this.storeName], 'readonly');
+                    const store = tx.objectStore(this.storeName);
+                    const request = store.getAll();
+                    request.onsuccess = () => resolve(request.result || []);
+                    request.onerror = () => reject(request.error);
+                });
+            }
+
+            async getRecord(id) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction([this.storeName], 'readonly');
+                    const store = tx.objectStore(this.storeName);
+                    const request = store.get(Number(id));
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            }
+
+            async getRecordByPropertyId(propertyId) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction([this.storeName], 'readonly');
+                    const store = tx.objectStore(this.storeName);
+                    const index = store.index('propertyId');
+                    const request = index.get(propertyId);
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            }
+
+            async deleteRecord(id) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction([this.storeName], 'readwrite');
+                    const store = tx.objectStore(this.storeName);
+                    const request = store.delete(Number(id));
+                    request.onsuccess = () => resolve();
+                    request.onerror = () => reject(request.error);
+                });
+            }
+
+            async clearDatabase() {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction([this.storeName, this.logStoreName, this.syncQueueName, this.notificationsName], 'readwrite');
+                    tx.objectStore(this.storeName).clear();
+                    tx.objectStore(this.logStoreName).clear();
+                    tx.objectStore(this.syncQueueName).clear();
+                    tx.objectStore(this.notificationsName).clear();
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                });
+            }
+
+            async addLogEntry(message, type = 'info') {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction([this.logStoreName], 'readwrite');
+                    const store = tx.objectStore(this.logStoreName);
+                    const entry = {
+                        timestamp: new Date().toISOString(),
+                        message: message,
+                        type: type
+                    };
+                    const request = store.add(entry);
+                    request.onsuccess = () => resolve();
+                    request.onerror = () => reject(request.error);
+                });
+            }
+
+            async getLogs(limit = 20) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction([this.logStoreName], 'readonly');
+                    const store = tx.objectStore(this.logStoreName);
+                    const index = store.index('timestamp');
+                    const request = index.openCursor(null, 'prev');
+                    const logs = [];
+                    
+                    request.onsuccess = (event) => {
+                        const cursor = event.target.result;
+                        if (cursor && logs.length < limit) {
+                            logs.push(cursor.value);
+                            cursor.continue();
+                        } else {
+                            resolve(logs);
+                        }
+                    };
+                    
+                    request.onerror = () => reject(request.error);
+                });
+            }
+
+            async addToSyncQueue(recordId, action = 'sync', data = null) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction([this.syncQueueName], 'readwrite');
+                    const store = tx.objectStore(this.syncQueueName);
+                    const entry = {
+                        recordId: recordId,
+                        action: action,
+                        data: data,
+                        status: 'pending',
+                        timestamp: new Date().toISOString(),
+                        attempts: 0
+                    };
+                    const request = store.add(entry);
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            }
+
+            async getSyncQueue(status = 'pending') {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction([this.syncQueueName], 'readonly');
+                    const store = tx.objectStore(this.syncQueueName);
+                    const index = store.index('status');
+                    const request = index.getAll(status);
+                    request.onsuccess = () => resolve(request.result || []);
+                    request.onerror = () => reject(request.error);
+                });
+            }
+
+            async updateSyncQueueItem(id, updates) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction([this.syncQueueName], 'readwrite');
+                    const store = tx.objectStore(this.syncQueueName);
+                    const request = store.get(id);
+                    
+                    request.onsuccess = () => {
+                        const item = request.result;
+                        if (item) {
+                            Object.assign(item, updates);
+                            store.put(item).onsuccess = () => resolve();
+                        } else {
+                            reject(new Error('Item not found'));
+                        }
+                    };
+                    request.onerror = () => reject(request.error);
+                });
+            }
+
+            async addNotification(title, message, type = 'info', data = null) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction([this.notificationsName], 'readwrite');
+                    const store = tx.objectStore(this.notificationsName);
+                    const notification = {
+                        title: title,
+                        message: message,
+                        type: type,
+                        data: data,
+                        read: false,
+                        timestamp: new Date().toISOString()
+                    };
+                    const request = store.add(notification);
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            }
+
+            async getUnreadNotifications() {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction([this.notificationsName], 'readonly');
+                    const store = tx.objectStore(this.notificationsName);
+                    const request = store.getAll();
+                    
+                    request.onsuccess = () => {
+                        const notifications = request.result || [];
+                        resolve(notifications.filter(n => !n.read));
+                    };
+                    request.onerror = () => reject(request.error);
+                });
+            }
+
+            async markNotificationAsRead(id) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction([this.notificationsName], 'readwrite');
+                    const store = tx.objectStore(this.notificationsName);
+                    const request = store.get(id);
+                    
+                    request.onsuccess = () => {
+                        const notification = request.result;
+                        if (notification) {
+                            notification.read = true;
+                            store.put(notification).onsuccess = () => resolve();
+                        } else {
+                            reject(new Error('Notification not found'));
+                        }
+                    };
+                    request.onerror = () => reject(request.error);
+                });
+            }
+
+            async getStorageEstimate() {
+                if (navigator.storage && navigator.storage.estimate) {
+                    return await navigator.storage.estimate();
+                }
+                return null;
+            }
+
+            async autoPurge(daysToKeep = 30) {
+                console.log(`♻️ Auto-purging records older than ${daysToKeep} days...`);
+                
+                try {
+                    const records = await this.getAllRecords();
+                    const cutoffDate = new Date();
+                    cutoffDate.setDate(cutoffDate.getDate() - daysToKeep);
+                    
+                    let purgedCount = 0;
+                    
+                    for (const record of records) {
+                        if (record.status === 'synced' && new Date(record.date) < cutoffDate) {
+                            await this.deleteRecord(record.id);
+                            purgedCount++;
+                        }
+                    }
+                    
+                    if (purgedCount > 0) {
+                        this.addLogEntry(`Auto-purged ${purgedCount} old records`, 'warning');
+                    }
+                    
+                } catch (error) {
+                    console.error("Auto-purge error:", error);
+                }
+            }
+        }
+
+        // =========================================================================
+        // GLOBAL VARIABLES
+        // =========================================================================
+        const db = new LocalDatabase();
+        let map, satelliteLayer, streetLayer, currentLayer = 'satellite';
+        let marker = null;
+        let currentPos = null;
+        let currentAccuracy = null;
+        let watchId = null;
+        let autoGpsEnabled = true;
+        let manualMarkerPlaced = false;
+        let mapInitialized = false;
+        let records = [];
+        let currentEditId = null;
+        let uploadedDocuments = [];
+        
+        // Firebase variables
+        let firebaseApp = null;
+        let firebaseDb = null;
+        let firebaseAuth = null;
+        let firebaseStorage = null;
+        let firebaseInitialized = false;
+        let currentFirebaseUser = null;
+        let isUserAuthenticated = false;
+        let isSystemReady = false;
+        let isSyncing = false;
+        let syncInterval = null;
+        let firebaseRealtimeListener = null;
+        
+        // Revision mode
+        let isEditingRevision = false;
+        let originalCoordinates = null;
+        
+        // Login system
+        let loginSystem = null;
+
+        // Firebase config
+        const firebaseConfig = {
+            apiKey: "AIzaSyA944hBt8QoOLeRKPoRrl2RemV9vlBc6ug",
+            authDomain: "lavmis-1410e.firebaseapp.com",
+            projectId: "lavmis-1410e",
+            storageBucket: "lavmis-1410e.firebasestorage.app",
+            messagingSenderId: "710897502113",
+            appId: "1:710897502113:web:e5bfefc423af1b51632de0",
+            databaseURL: "https://lavmis-1410e-default-rtdb.firebaseio.com"
+        };
+
+        // =========================================================================
+        // INITIALIZATION
+        // =========================================================================
+        window.onload = async function() {
+            try {
+                await db.init();
+                
+                // Migrate legacy data if needed
+                await migrateLegacyData();
+                
+                // Initialize login system
+                loginSystem = new LoginSystem();
+                
+                // Load logs
+                await loadLogs();
+                
+                // Check for notifications
+                await checkNotifications();
+                
+                // Auto-purge old records
+                await db.autoPurge(30);
+                
+            } catch (error) {
+                console.error("Initialization error:", error);
+                alert("System initialization failed: " + error.message);
+            }
+        };
+
+        async function migrateLegacyData() {
+            const oldData = localStorage.getItem('landRecords');
+            if (oldData) {
+                try {
+                    const records = JSON.parse(oldData);
+                    if (records.length > 0) {
+                        console.log(`Migrating ${records.length} records to IndexedDB...`);
+                        
+                        for (const r of records) {
+                            const newRecord = {
+                                ...r,
+                                id: Number(r.id) || Date.now(),
+                                date: r.date || new Date().toISOString(),
+                                propertyId: r.propertyId || r.id || `PRO-${Date.now()}`
+                            };
+                            await db.saveRecord(newRecord);
+                        }
+                        
+                        localStorage.removeItem('landRecords');
+                        addLogEntry(`Migrated ${records.length} records to secure database`, 'success');
+                    }
+                } catch (e) {
+                    console.error("Migration error:", e);
+                }
+            }
+        }
+
+        // =========================================================================
+        // FIREBASE AUTHENTICATION & SYNC (from LAVMIS)
+        // =========================================================================
+        function initializeFirebase() {
+            try {
+                if (firebase.apps.length > 0) {
+                    firebaseApp = firebase.apps[0];
+                } else {
+                    firebaseApp = firebase.initializeApp(firebaseConfig);
+                }
+                
+                firebaseDb = firebase.firestore();
+                firebaseAuth = firebase.auth();
+                firebaseStorage = firebase.storage();
+                
+                firebaseDb.settings({ cacheSizeBytes: firebase.firestore.CACHE_SIZE_UNLIMITED });
+                
+                firebaseDb.enablePersistence()
+                    .then(() => {
+                        console.log('Firebase offline persistence enabled');
+                        firebaseInitialized = true;
+                        initAutoSyncListeners();
+                    })
+                    .catch((err) => {
+                        console.warn('Firebase persistence error:', err);
+                        firebaseInitialized = true;
+                        initAutoSyncListeners();
+                    });
+                    
+                console.log('Firebase initialized');
+                setupAuthStateListener();
+                
+            } catch (error) {
+                console.error('Firebase initialization error:', error);
+                addLogEntry('Firebase initialization failed: ' + error.message, 'error');
+            }
+        }
+
+        function initAutoSyncListeners() {
+            window.addEventListener('online', () => {
+                addLogEntry('Back online. Attempting sync...', 'success');
+                updateFirebaseStatus('online');
+                triggerAutoSync();
+            });
+
+            window.addEventListener('offline', () => {
+                addLogEntry('Offline mode. Changes will sync when online.', 'warning');
+                updateFirebaseStatus('offline');
+            });
+        }
+
+        async function triggerAutoSync() {
+            if (isSystemReady && isUserAuthenticated && !isSyncing) {
+                addLogEntry('Auto-sync triggered...', 'firebase');
+                await processSyncQueue();
+            }
+        }
+
+        function setupAuthStateListener() {
+            firebaseAuth.onAuthStateChanged(async (user) => {
+                if (user) {
+                    currentFirebaseUser = user;
+                    isUserAuthenticated = true;
+                    console.log('User authenticated:', user.email);
+                    
+                    document.getElementById('firebase-status-ind').style.display = 'inline-flex';
+                    
+                    updateFirebaseStatus('online');
+                    
+                    if (isSystemReady) {
+                        setupRealtimeListener();
+                        await processSyncQueue();
+                        await syncFromFirebase();
+                        startPeriodicSync();
+                    }
+                    
+                } else {
+                    currentFirebaseUser = null;
+                    isUserAuthenticated = false;
+                    
+                    document.getElementById('firebase-status-ind').style.display = 'none';
+                    
+                    updateFirebaseStatus('offline');
+                    
+                    stopPeriodicSync();
+                    
+                    if (firebaseRealtimeListener) {
+                        firebaseRealtimeListener();
+                        firebaseRealtimeListener = null;
+                    }
+                }
+            });
+        }
+
+        function updateFirebaseStatus(status) {
+            const statusElement = document.getElementById('firebase-status-ind');
+            if (!statusElement) return;
+            
+            if (status === 'online') {
+                statusElement.innerHTML = '<i class="fa-solid fa-cloud"></i> FIREBASE';
+                statusElement.style.background = '#fff3e0';
+            } else if (status === 'syncing') {
+                statusElement.innerHTML = '<i class="fa-solid fa-sync fa-spin"></i> SYNCING';
+                statusElement.style.background = '#fff3e0';
+            } else {
+                statusElement.innerHTML = '<i class="fa-solid fa-cloud-slash"></i> OFFLINE';
+                statusElement.style.background = '#fdeaea';
+            }
+        }
+
+        function showFirebaseSyncNotification(message, details = '') {
+            const notification = document.getElementById('firebaseSyncNotification');
+            const messageEl = document.getElementById('firebaseSyncMessage');
+            
+            messageEl.textContent = message;
+            notification.style.display = 'flex';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+
+        function showRevisionNotification() {
+            const notification = document.getElementById('revisionNotification');
+            notification.style.display = 'flex';
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+
+        async function processSyncQueue() {
+            if (!isSystemReady || !isUserAuthenticated || isSyncing) return;
+            
+            isSyncing = true;
+            updateFirebaseStatus('syncing');
+            
+            try {
+                const queueItems = await db.getSyncQueue('pending');
+                let syncedCount = 0;
+                
+                for (const item of queueItems) {
+                    try {
+                        const success = await processSyncItem(item);
+                        if (success) {
+                            await db.updateSyncQueueItem(item.id, { 
+                                status: 'completed',
+                                syncedAt: new Date().toISOString()
+                            });
+                            syncedCount++;
+                        }
+                    } catch (error) {
+                        console.error('Sync item failed:', error);
+                        const attempts = (item.attempts || 0) + 1;
+                        await db.updateSyncQueueItem(item.id, { 
+                            status: attempts >= 3 ? 'failed' : 'pending',
+                            error: error.message,
+                            attempts: attempts
+                        });
+                    }
+                }
+                
+                if (syncedCount > 0) {
+                    showFirebaseSyncNotification(`${syncedCount} items synced`);
+                    await refreshDataDisplay();
+                }
+                
+            } catch (error) {
+                console.error('Sync error:', error);
+                addLogEntry('Sync failed: ' + error.message, 'error');
+            } finally {
+                isSyncing = false;
+                updateFirebaseStatus('online');
+            }
+        }
+
+        async function processSyncItem(item) {
+            if (!currentFirebaseUser) throw new Error('No user authenticated');
+
+            const record = await db.getRecord(item.recordId);
+            if (!record && item.action !== 'delete') {
+                return false;
+            }
+
+            try {
+                switch(item.action) {
+                    case 'create':
+                    case 'update':
+                    case 'sync':
+                        let firebaseData = { ...record };
+                        
+                        firebaseData.userId = currentFirebaseUser.uid;
+                        firebaseData.userEmail = currentFirebaseUser.email;
+                        firebaseData.lastUpdated = new Date().toISOString();
+                        firebaseData.syncStatus = 'synced';
+                        
+                        delete firebaseData.id;
+
+                        if (record.firebaseId) {
+                            await firebaseDb.collection('landRecords')
+                                .doc(record.firebaseId)
+                                .set(firebaseData, { merge: true });
+                        } else {
+                            const docRef = await firebaseDb.collection('landRecords').add(firebaseData);
+                            
+                            record.firebaseId = docRef.id;
+                            record.syncStatus = 'synced';
+                            await db.saveRecord(record);
+                        }
+                        break;
+
+                    case 'delete':
+                        if (record && record.firebaseId) {
+                            await firebaseDb.collection('landRecords').doc(record.firebaseId).delete();
+                        }
+                        break;
+                }
+                return true;
+            } catch (error) {
+                console.error('Process sync item error:', error);
+                throw error;
+            }
+        }
+
+        function setupRealtimeListener() {
+            if (!isSystemReady || !currentFirebaseUser || firebaseRealtimeListener) return;
+            
+            const userId = currentFirebaseUser.uid;
+            
+            firebaseRealtimeListener = firebaseDb.collection('landRecords')
+                .where('userId', '==', userId)
+                .onSnapshot(async (snapshot) => {
+                    snapshot.docChanges().forEach(async (change) => {
+                        if (change.type === 'added' || change.type === 'modified') {
+                            await handleRemoteUpdate(change.doc);
+                        } else if (change.type === 'removed') {
+                            await handleRemoteDelete(change.doc.id);
+                        }
+                    });
+                    
+                    updateSyncStats();
+                }, (error) => {
+                    console.error('Realtime listener error:', error);
+                });
+        }
+
+        async function handleRemoteUpdate(doc) {
+            if (!isSystemReady) return;
+            
+            const remoteData = doc.data();
+            const localRecord = await db.getRecordByPropertyId(remoteData.propertyId);
+            
+            if (localRecord) {
+                const updatedRecord = {
+                    ...localRecord,
+                    ...remoteData,
+                    firebaseId: doc.id,
+                    syncStatus: 'synced',
+                    lastSynced: new Date().toISOString()
+                };
+                await db.saveRecord(updatedRecord);
+            } else {
+                const newRecord = {
+                    id: Date.now(),
+                    ...remoteData,
+                    firebaseId: doc.id,
+                    syncStatus: 'synced',
+                    date: remoteData.date || new Date().toISOString()
+                };
+                await db.saveRecord(newRecord);
+            }
+            
+            await refreshDataDisplay();
+        }
+
+        async function handleRemoteDelete(firebaseId) {
+            if (!isSystemReady) return;
+            
+            const records = await db.getAllRecords();
+            const recordToDelete = records.find(r => r.firebaseId === firebaseId);
+            
+            if (recordToDelete) {
+                await db.deleteRecord(recordToDelete.id);
+                await refreshDataDisplay();
+            }
+        }
+
+        async function syncAllToFirebase() {
+            if (!currentFirebaseUser) {
+                alert('Please log in to sync with Firebase');
+                return;
+            }
+            
+            const records = await db.getAllRecords();
+            const pendingRecords = records.filter(r => r.syncStatus !== 'synced');
+            
+            if (pendingRecords.length === 0) {
+                alert('All records are already synced');
+                return;
+            }
+            
+            showFirebaseSyncNotification(`Syncing ${pendingRecords.length} records...`);
+            
+            for (const record of pendingRecords) {
+                await db.addToSyncQueue(record.id, 'sync', record);
+            }
+            
+            await processSyncQueue();
+        }
+
+        async function syncFromFirebase() {
+            if (!currentFirebaseUser) return;
+            
+            try {
+                const userId = currentFirebaseUser.uid;
+                const snapshot = await firebaseDb.collection('landRecords')
+                    .where('userId', '==', userId)
+                    .get();
+                
+                let newCount = 0;
+                let updateCount = 0;
+                
+                for (const doc of snapshot.docs) {
+                    const remoteData = doc.data();
+                    const localRecord = await db.getRecordByPropertyId(remoteData.propertyId);
+                    
+                    if (!localRecord) {
+                        const newRecord = {
+                            id: Date.now() + newCount,
+                            ...remoteData,
+                            firebaseId: doc.id,
+                            syncStatus: 'synced',
+                            date: remoteData.date || new Date().toISOString()
+                        };
+                        await db.saveRecord(newRecord);
+                        newCount++;
+                    } else if (new Date(remoteData.lastUpdated || 0) > new Date(localRecord.lastUpdated || 0)) {
+                        const updatedRecord = {
+                            ...localRecord,
+                            ...remoteData,
+                            firebaseId: doc.id,
+                            syncStatus: 'synced',
+                            lastSynced: new Date().toISOString()
+                        };
+                        await db.saveRecord(updatedRecord);
+                        updateCount++;
+                    }
+                }
+                
+                if (newCount > 0 || updateCount > 0) {
+                    addLogEntry(`Synced from Firebase: ${newCount} new, ${updateCount} updated`, 'firebase');
+                    await refreshDataDisplay();
+                }
+                
+            } catch (error) {
+                console.error('Sync from Firebase error:', error);
+                addLogEntry('Firebase sync failed: ' + error.message, 'error');
+            }
+        }
+
+        function startPeriodicSync() {
+            if (syncInterval) clearInterval(syncInterval);
+            syncInterval = setInterval(async () => {
+                if (navigator.onLine && currentFirebaseUser && !isSyncing && isSystemReady) {
+                    await processSyncQueue();
+                }
+            }, 120000); // 2 minutes
+        }
+
+        function stopPeriodicSync() {
+            if (syncInterval) {
+                clearInterval(syncInterval);
+                syncInterval = null;
+            }
+        }
+
+        // =========================================================================
+        // LOGIN SYSTEM (from LAVMIS)
+        // =========================================================================
+        class LoginSystem {
+            constructor() {
+                this.maxAttempts = 5;
+                this.remainingAttempts = this.maxAttempts;
+                this.lockoutTime = 5 * 60 * 1000;
+                this.isLocked = false;
+                this.lockoutTimer = null;
+                
+                this.setupLoginEvents();
+                this.initializeFirebaseAndCheckSession();
+            }
+            
+            initializeFirebaseAndCheckSession() {
+                initializeFirebase();
+                
+                setTimeout(() => {
+                    if (firebaseAuth && firebaseAuth.currentUser) {
+                        const user = firebaseAuth.currentUser;
+                        this.loginSuccess(user.email, true);
+                    }
+                }, 1000);
+            }
+            
+            setupLoginEvents() {
+                const usernameInput = document.getElementById('username');
+                const passwordInput = document.getElementById('password');
+                
+                usernameInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') passwordInput.focus();
+                });
+                
+                passwordInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.attemptFirebaseLogin();
+                });
+                
+                document.getElementById('loginButton').addEventListener('click', () => {
+                    this.attemptFirebaseLogin();
+                });
+            }
+            
+            attemptFirebaseLogin() {
+                if (this.isLocked) return;
+                
+                const username = document.getElementById('username').value.trim();
+                const password = document.getElementById('password').value;
+                const errorElement = document.getElementById('loginError');
+                const loginButton = document.getElementById('loginButton');
+                
+                errorElement.textContent = '';
+                
+                if (!username || !password) {
+                    errorElement.textContent = 'Please enter both email and password';
+                    return;
+                }
+                
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailRegex.test(username)) {
+                    errorElement.textContent = 'Please enter a valid email';
+                    return;
+                }
+                
+                loginButton.disabled = true;
+                loginButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> AUTHENTICATING...';
+                
+                firebaseAuth.signInWithEmailAndPassword(username, password)
+                    .then((userCredential) => {
+                        this.loginSuccess(userCredential.user.email, false);
+                    })
+                    .catch((error) => {
+                        this.handleFirebaseError(error);
+                        loginButton.disabled = false;
+                        loginButton.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> LOGIN TO SYSTEM';
+                    });
+            }
+            
+            handleFirebaseError(error) {
+                this.remainingAttempts--;
+                
+                const errorElement = document.getElementById('loginError');
+                let errorMessage = '';
+                
+                switch(error.code) {
+                    case 'auth/invalid-email': errorMessage = 'Invalid email format'; break;
+                    case 'auth/user-disabled': errorMessage = 'Account disabled'; break;
+                    case 'auth/user-not-found': errorMessage = 'No account found'; break;
+                    case 'auth/wrong-password': errorMessage = 'Incorrect password'; break;
+                    default: errorMessage = `Login failed: ${error.message}`;
+                }
+                
+                if (this.remainingAttempts <= 0) {
+                    this.lockout(this.lockoutTime);
+                    errorElement.textContent = 'Too many failed attempts. Locked for 5 minutes.';
+                } else {
+                    errorElement.textContent = `${errorMessage}. ${this.remainingAttempts} attempt(s) left.`;
+                    document.getElementById('password').value = '';
+                    document.getElementById('password').focus();
+                }
+                
+                this.updateAttemptsDisplay();
+            }
+            
+            lockout(timeRemaining) {
+                this.isLocked = true;
+                const loginButton = document.getElementById('loginButton');
+                loginButton.disabled = true;
+                loginButton.innerHTML = '<i class="fa-solid fa-lock"></i> SYSTEM LOCKED';
+                
+                this.lockoutTimer = setInterval(() => {
+                    timeRemaining -= 1000;
+                    if (timeRemaining <= 0) {
+                        clearInterval(this.lockoutTimer);
+                        this.isLocked = false;
+                        loginButton.disabled = false;
+                        loginButton.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> LOGIN TO SYSTEM';
+                        this.remainingAttempts = this.maxAttempts;
+                        this.updateAttemptsDisplay();
+                    }
+                }, 1000);
+            }
+            
+            updateAttemptsDisplay() {
+                const attemptsElement = document.getElementById('loginAttempts');
+                if (this.isLocked) {
+                    attemptsElement.style.display = 'none';
+                } else {
+                    attemptsElement.style.display = 'block';
+                    attemptsElement.textContent = `Attempts remaining: ${this.remainingAttempts}`;
+                }
+            }
+            
+            loginSuccess(email, fromSession = false) {
+                this.remainingAttempts = this.maxAttempts;
+                this.showMainApp(email);
+                
+                if (!fromSession) {
+                    addLogEntry(`User "${email}" logged in`, "success");
+                }
+            }
+            
+            showMainApp(email) {
+                document.getElementById('loginModal').style.display = 'none';
+                document.getElementById('mainContent').style.display = 'flex';
+                document.getElementById('loggedInUser').textContent = email;
+                
+                isUserAuthenticated = true;
+                
+                document.getElementById('net-label').textContent = 'ONLINE';
+                document.getElementById('net-label').className = 'indicator on';
+                
+                initializeApp();
+            }
+        }
+
+        function initiateLogout() {
+            if (loginSystem && confirm("Are you sure you want to logout?")) {
+                if (firebaseAuth) {
+                    firebaseAuth.signOut();
+                }
+                resetAppState();
+                document.getElementById('loginModal').style.display = 'flex';
+                document.getElementById('mainContent').style.display = 'none';
+                document.getElementById('username').value = '';
+                document.getElementById('password').value = '';
+                document.getElementById('loginError').textContent = '';
+            }
+        }
+
+        // =========================================================================
+        // APPLICATION INITIALIZATION
+        // =========================================================================
+        function initializeApp() {
+            // Set today's date
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('collectionDate').value = today;
+            
+            // Generate record ID
+            generateRecordId();
+            
+            // Initialize map
+            setTimeout(initMap, 500);
+            
+            // Start GPS
+            startGPSWatch();
+            
+            // Load records
+            loadRecords();
+            
+            // Update storage
+            updateStorageUsage();
+            
+            // Set registration type default
+            setRegistrationType('titled');
+            
+            isSystemReady = true;
+            console.log("✅ System ready");
+            
+            if (isUserAuthenticated && currentFirebaseUser) {
+                setTimeout(async () => {
+                    setupRealtimeListener();
+                    await processSyncQueue();
+                    await syncFromFirebase();
+                    startPeriodicSync();
+                }, 1000);
+            }
+            
+            addLogEntry("Application started", "success");
+        }
+
+        function resetAppState() {
+            if (watchId) navigator.geolocation.clearWatch(watchId);
+            
+            currentPos = null;
+            currentAccuracy = null;
+            manualMarkerPlaced = false;
+            isAutoCentering = true;
+            isEditingRevision = false;
+            originalCoordinates = null;
+            
+            if (map) {
+                map.remove();
+                map = null;
+            }
+            
+            currentFirebaseUser = null;
+            firebaseRealtimeListener = null;
+            stopPeriodicSync();
+            
+            isSystemReady = false;
+            isMapReady = false;
+            isUserAuthenticated = false;
+        }
+
+        // =========================================================================
+        // MAP FUNCTIONS
+        // =========================================================================
+        function initMap() {
+            try {
+                map = L.map('map', {
+                    center: [1.3733, 32.2903],
+                    zoom: 7,
+                    zoomControl: true
+                });
+
+                satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: 'Esri',
+                    maxZoom: 20
+                });
+
+                streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: 'OpenStreetMap',
+                    maxZoom: 20
+                });
+
+                satelliteLayer.addTo(map);
+                
+                map.on('click', function(e) {
+                    manualMarkerPlaced = true;
+                    if (autoGpsEnabled) {
+                        autoGpsEnabled = false;
+                        document.getElementById('autoGpsCheckbox').checked = false;
+                        document.getElementById('autoGpsToggle').classList.remove('active');
+                    }
+                    setMarker(e.latlng.lat, e.latlng.lng, 'manual');
+                });
+
+                mapInitialized = true;
+                setTimeout(() => map.invalidateSize(), 200);
+                
+            } catch (error) {
+                console.error('Map error:', error);
+            }
+        }
+
+        function setMapLayer(layer) {
+            if (!map) return;
+            
+            if (layer === 'satellite') {
+                map.removeLayer(streetLayer);
+                map.addLayer(satelliteLayer);
+                currentLayer = 'satellite';
+                document.getElementById('satelliteBtn').classList.add('active');
+                document.getElementById('streetBtn').classList.remove('active');
+            } else {
+                map.removeLayer(satelliteLayer);
+                map.addLayer(streetLayer);
+                currentLayer = 'street';
+                document.getElementById('streetBtn').classList.add('active');
+                document.getElementById('satelliteBtn').classList.remove('active');
+            }
+        }
+
+        // =========================================================================
+        // GPS FUNCTIONS (from LAVMIS)
+        // =========================================================================
+        function startGPSWatch() {
+            if (!navigator.geolocation) {
+                updateGPSDisplay(null);
+                addLogEntry("GPS hardware not available", "error");
+                return;
+            }
+            
+            const options = {
+                enableHighAccuracy: true,
+                maximumAge: 2000,
+                timeout: 10000
+            };
+            
+            if (watchId) navigator.geolocation.clearWatch(watchId);
+            
+            // Get initial position immediately
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    handleGPSUpdate(position);
+                    
+                    if (map && mapInitialized) {
+                        map.setView([position.coords.latitude, position.coords.longitude], 18);
+                    }
+                },
+                (error) => {
+                    console.warn('Initial GPS error:', error.message);
+                    
+                    // Try cached position
+                    const lastPos = localStorage.getItem('lastKnownPosition');
+                    if (lastPos && map && mapInitialized) {
+                        const pos = JSON.parse(lastPos);
+                        map.setView([pos.lat, pos.lng], 16);
+                        document.getElementById('gpsStatus').textContent = 'Using cached position';
+                    }
+                },
+                options
+            );
+            
+            watchId = navigator.geolocation.watchPosition(
+                (position) => handleGPSUpdate(position),
+                (error) => console.warn('GPS watch error:', error.message),
+                options
+            );
+        }
+
+        function handleGPSUpdate(position) {
+            currentPos = [position.coords.latitude, position.coords.longitude];
+            currentAccuracy = position.coords.accuracy;
+            
+            updateGPSDisplay(currentAccuracy);
+            
+            if (autoGpsEnabled && !manualMarkerPlaced && map && mapInitialized) {
+                setMarker(position.coords.latitude, position.coords.longitude, 'gps');
+            }
+            
+            localStorage.setItem('lastKnownPosition', JSON.stringify({
+                lat: position.coords.latitude,
+                lng: position.coords.longitude,
+                accuracy: position.coords.accuracy,
+                timestamp: position.timestamp
+            }));
+        }
+
+        function updateGPSDisplay(accuracy) {
+            const gpsDot = document.getElementById('gpsDot');
+            const gpsStatus = document.getElementById('gpsStatus');
+            const accuracyMeter = document.getElementById('accuracyMeter');
+            const displayAccuracy = document.getElementById('displayAccuracy');
+            const warning = document.getElementById('gpsLockWarning');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            if (accuracy === null) {
+                displayAccuracy.textContent = '--';
+                gpsDot.className = 'gps-dot poor';
+                gpsStatus.textContent = 'Waiting for GPS...';
+                submitBtn.disabled = true;
+                return;
+            }
+            
+            displayAccuracy.textContent = accuracy.toFixed(1) + 'm';
+            
+            // Scale for 3-50m range (3m = 100%, 50m = 0%)
+            let percent = 100;
+            if (accuracy > 3) {
+                percent = Math.max(0, 100 - ((accuracy - 3) / 47 * 100));
+            }
+            accuracyMeter.style.width = percent + '%';
+            
+            if (accuracy >= 3 && accuracy <= 20) {
+                gpsDot.className = 'gps-dot excellent';
+                accuracyMeter.className = 'accuracy-fill excellent';
+                gpsStatus.innerHTML = '📍 Excellent GPS';
+                warning.style.display = 'none';
+                submitBtn.disabled = false;
+            } else if (accuracy > 20 && accuracy <= 30) {
+                gpsDot.className = 'gps-dot good';
+                accuracyMeter.className = 'accuracy-fill good';
+                gpsStatus.innerHTML = '📍 Good GPS';
+                warning.style.display = 'none';
+                submitBtn.disabled = false;
+            } else if (accuracy < 3) {
+                gpsDot.className = 'gps-dot fair';
+                accuracyMeter.className = 'accuracy-fill fair';
+                gpsStatus.innerHTML = '⚠️ Too Accurate (possible mock)';
+                warning.style.display = 'block';
+                warning.innerHTML = '⚠️ Accuracy too high (possible mock location)';
+                submitBtn.disabled = true;
+            } else {
+                gpsDot.className = 'gps-dot poor';
+                accuracyMeter.className = 'accuracy-fill poor';
+                gpsStatus.innerHTML = '❌ Poor GPS';
+                warning.style.display = 'block';
+                warning.innerHTML = '⚠️ Accuracy must be 3-20m';
+                submitBtn.disabled = true;
+            }
+        }
+
+        function toggleAutoGPS() {
+            autoGpsEnabled = document.getElementById('autoGpsCheckbox').checked;
+            const toggle = document.getElementById('autoGpsToggle');
+            
+            if (autoGpsEnabled) {
+                toggle.classList.add('active');
+                manualMarkerPlaced = false;
+                document.getElementById('gpsStatus').textContent = 'Auto GPS active';
+                
+                if (currentPos && map && mapInitialized) {
+                    setMarker(currentPos[0], currentPos[1], 'gps');
+                }
+            } else {
+                toggle.classList.remove('active');
+                document.getElementById('gpsStatus').textContent = 'GPS paused';
+            }
+        }
+
+        function centerOnGPS() {
+            if (currentPos && map && mapInitialized) {
+                map.setView([currentPos[0], currentPos[1]], 18);
+            }
+        }
+
+        function setMarker(lat, lng, source = 'gps') {
+            if (!map || !mapInitialized) return;
+            
+            if (marker) map.removeLayer(marker);
+            
+            const markerIcon = L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="
+                    background-color: ${source === 'gps' ? '#27ae60' : '#e74c3c'};
+                    width: 18px;
+                    height: 18px;
+                    border-radius: 50%;
+                    border: 2px solid white;
+                    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+                    animation: ${source === 'gps' ? 'pulse 2s infinite' : 'none'};
+                "></div>`,
+                iconSize: [22, 22],
+                popupAnchor: [0, -11]
+            });
+            
+            marker = L.marker([lat, lng], { icon: markerIcon }).addTo(map);
+            
+            document.getElementById('displayLat').textContent = lat.toFixed(6);
+            document.getElementById('displayLng').textContent = lng.toFixed(6);
+            document.getElementById('markerSource').textContent = source === 'gps' ? 'GPS' : 'Manual';
+            
+            document.getElementById('latitude').value = lat.toFixed(6);
+            document.getElementById('longitude').value = lng.toFixed(6);
+            document.getElementById('positionSource').value = source;
+            document.getElementById('gpsAccuracy').value = currentAccuracy ? currentAccuracy.toFixed(1) : '';
+        }
+
+        function clearMapLocation() {
+            if (marker && map) {
+                map.removeLayer(marker);
+                marker = null;
+            }
+            manualMarkerPlaced = false;
+            document.getElementById('displayLat').textContent = '--';
+            document.getElementById('displayLng').textContent = '--';
+            document.getElementById('latitude').value = '';
+            document.getElementById('longitude').value = '';
+            
+            if (autoGpsEnabled && currentPos) {
+                setMarker(currentPos[0], currentPos[1], 'gps');
+            }
+        }
+
+        // =========================================================================
+        // DOCUMENT UPLOAD FUNCTIONS
+        // =========================================================================
+        function handleDocumentUpload(event) {
+            const files = event.target.files;
+            const documentList = document.getElementById('documentList');
+            const documentError = document.getElementById('documentError');
+            
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                
+                if (file.size > 10 * 1024 * 1024) {
+                    alert(`File ${file.name} exceeds 10MB limit`);
+                    continue;
+                }
+
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    if (!uploadedDocuments.some(doc => doc.name === file.name)) {
+                        uploadedDocuments.push({
+                            name: file.name,
+                            type: file.type,
+                            size: file.size,
+                            data: e.target.result,
+                            timestamp: new Date().toISOString()
+                        });
+                        
+                        const docItem = document.createElement('div');
+                        docItem.className = 'document-item';
+                        docItem.innerHTML = `
+                            <div class="document-info">
+                                <span class="document-icon">${file.type.startsWith('image/') ? '🖼️' : '📄'}</span>
+                                <span>${file.name.substring(0, 20)}${file.name.length > 20 ? '...' : ''}</span>
+                                <span style="color:#666; font-size:0.7rem;">(${(file.size / 1024).toFixed(0)}KB)</span>
+                            </div>
+                            <span class="document-remove" onclick="removeDocument('${file.name}')">✖</span>
+                        `;
+                        documentList.appendChild(docItem);
+                        
+                        if (uploadedDocuments.length > 0) {
+                            documentError.classList.remove('show');
+                        }
+                    }
+                };
+                
+                reader.readAsDataURL(file);
+            }
+            
+            event.target.value = '';
+        }
+
+        function removeDocument(fileName) {
+            uploadedDocuments = uploadedDocuments.filter(doc => doc.name !== fileName);
+            refreshDocumentList();
+            
+            const status = document.getElementById('registrationType');
+            const documentError = document.getElementById('documentError');
+            if (status === 'titled' && uploadedDocuments.length === 0) {
+                documentError.classList.add('show');
+            }
+        }
+
+        function refreshDocumentList() {
+            const documentList = document.getElementById('documentList');
+            documentList.innerHTML = '';
+            
+            uploadedDocuments.forEach(doc => {
+                const docItem = document.createElement('div');
+                docItem.className = 'document-item';
+                docItem.innerHTML = `
+                    <div class="document-info">
+                        <span class="document-icon">${doc.type.startsWith('image/') ? '🖼️' : '📄'}</span>
+                        <span>${doc.name.substring(0, 20)}${doc.name.length > 20 ? '...' : ''}</span>
+                        <span style="color:#666; font-size:0.7rem;">(${(doc.size / 1024).toFixed(0)}KB)</span>
+                    </div>
+                    <span class="document-remove" onclick="removeDocument('${doc.name}')">✖</span>
+                `;
+                documentList.appendChild(docItem);
+            });
+        }
+
+        // =========================================================================
+        // FORM FUNCTIONS
+        // =========================================================================
+        let registrationType = 'titled';
+
+        function setRegistrationType(type) {
+            registrationType = type;
+            
+            document.getElementById('titledToggle').classList.toggle('active', type === 'titled');
+            document.getElementById('untitledToggle').classList.toggle('active', type === 'untitled');
+            
+            const titledFields = document.getElementById('titledFields');
+            const documentError = document.getElementById('documentError');
+            
+            if (type === 'titled') {
+                titledFields.classList.add('show');
+                document.getElementById('plotNumber').required = true;
+                document.getElementById('blockNumber').required = true;
+                document.getElementById('registeredProprietor').required = true;
+                
+                if (uploadedDocuments.length === 0) {
+                    documentError.classList.add('show');
+                }
+            } else {
+                titledFields.classList.remove('show');
+                documentError.classList.remove('show');
+                document.getElementById('plotNumber').required = false;
+                document.getElementById('blockNumber').required = false;
+                document.getElementById('registeredProprietor').required = false;
+            }
+        }
+
+        function generateRecordId() {
+            const district = document.getElementById('district').value.trim();
+            const districtCode = district ? district.substring(0, 3).toUpperCase() : 'XXX';
+            const year = new Date().getFullYear();
+            
+            // Count existing records for this district to generate serial
+            const districtRecords = records.filter(r => r.district && r.district.toUpperCase().startsWith(districtCode));
+            const serial = String(districtRecords.length + 1).padStart(4, '0');
+            
+            document.getElementById('recordIdDisplay').value = `${districtCode}-${year}-${serial}`;
+        }
+
+        function updateRecordId() {
+            if (!currentEditId) {
+                generateRecordId();
+            }
+        }
+
+        // =========================================================================
+        // DATA SAVING (from LAVMIS)
+        // =========================================================================
+        async function saveData() {
+            let activeUser = currentFirebaseUser;
+            if (!activeUser && firebaseAuth && firebaseAuth.currentUser) {
+                activeUser = firebaseAuth.currentUser;
+                currentFirebaseUser = activeUser;
+            }
+            
+            let position;
+            let positionSource;
+            let accuracy = null;
+            
+            if (isEditingRevision && originalCoordinates) {
+                position = [parseFloat(originalCoordinates.lat), parseFloat(originalCoordinates.lng)];
+                positionSource = originalCoordinates.source;
+                accuracy = originalCoordinates.accuracy ? parseFloat(originalCoordinates.accuracy) : null;
+            } else {
+                const lat = document.getElementById('latitude').value;
+                const lng = document.getElementById('longitude').value;
+                
+                if (!lat || !lng) {
+                    alert('Please select a location on the map');
+                    return;
+                }
+                
+                if (!currentAccuracy || currentAccuracy < 3 || currentAccuracy > 30) {
+                    alert(`GPS accuracy (${currentAccuracy ? currentAccuracy.toFixed(1) : 'unknown'}m) is outside acceptable range (3-30m).`);
+                    return;
+                }
+                
+                position = [parseFloat(lat), parseFloat(lng)];
+                positionSource = document.getElementById('positionSource').value || 'GPS';
+                accuracy = currentAccuracy;
+            }
+
+            // Get form values (propertyName removed)
+            const district = document.getElementById('district').value;
+            const subcounty = document.getElementById('subcounty').value;
+            const parish = document.getElementById('parish').value;
+            const village = document.getElementById('village').value;
+            const ownershipDetails = document.getElementById('ownershipDetails').value;
+            const landUseType = document.getElementById('landUseType').value;
+            const tenureType = document.getElementById('tenureType').value;
+            const area = parseFloat(document.getElementById('area').value);
+            const remarks = document.getElementById('remarks').value;
+            const dataCollector = document.getElementById('dataCollector').value;
+            const collectionDate = document.getElementById('collectionDate').value;
+
+            // Validation
+            if (!district || !subcounty || !parish || !village || !ownershipDetails || 
+                !landUseType || !tenureType || !area || !dataCollector || !collectionDate) {
+                alert('Please fill all required fields');
+                return;
+            }
+
+            if (registrationType === 'titled') {
+                const plotNumber = document.getElementById('plotNumber').value;
+                const blockNumber = document.getElementById('blockNumber').value;
+                const registeredProprietor = document.getElementById('registeredProprietor').value;
+                
+                if (!plotNumber || !blockNumber || !registeredProprietor) {
+                    alert('Plot number, block number, and registered proprietor are required for titled land');
+                    return;
+                }
+
+                if (uploadedDocuments.length === 0) {
+                    document.getElementById('documentError').classList.add('show');
+                    alert('At least one title document must be uploaded');
+                    return;
+                }
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> SAVING...';
+
+            try {
+                const propertyId = document.getElementById('recordIdDisplay').value;
+                const existingRecord = await db.getRecordByPropertyId(propertyId);
+                
+                let isRevised = false;
+                let revisionNumber = 0;
+                let previousStatus = '';
+
+                if (existingRecord && existingRecord.status === 'rejected') {
+                    isRevised = true;
+                    previousStatus = 'rejected';
+                    revisionNumber = (existingRecord.revisionNumber || 0) + 1;
+                }
+
+                const record = {
+                    id: existingRecord ? existingRecord.id : Date.now(),
+                    propertyId: propertyId,
+                    propertyName: '', // Keep for backward compatibility, but empty
+                    registrationType: registrationType,
+                    plotNumber: document.getElementById('plotNumber').value,
+                    blockNumber: document.getElementById('blockNumber').value,
+                    registeredProprietor: document.getElementById('registeredProprietor').value,
+                    documents: uploadedDocuments,
+                    
+                    district: district,
+                    subcounty: subcounty,
+                    parish: parish,
+                    village: village,
+                    ownershipDetails: ownershipDetails,
+                    
+                    landUseType: landUseType,
+                    tenureType: tenureType,
+                    area: area,
+                    
+                    remarks: remarks,
+                    
+                    latitude: position[0].toFixed(6),
+                    longitude: position[1].toFixed(6),
+                    coordinates: `${position[0].toFixed(6)}, ${position[1].toFixed(6)}`,
+                    gpsAccuracy: accuracy ? accuracy.toFixed(1) : null,
+                    positionSource: positionSource,
+                    
+                    dataCollector: dataCollector,
+                    collectionDate: collectionDate,
+                    
+                    date: new Date().toISOString(),
+                    formattedDate: new Date().toLocaleDateString(),
+                    
+                    status: 'pending',
+                    
+                    isRevised: isRevised,
+                    revisionNumber: revisionNumber,
+                    previousStatus: previousStatus,
+                    
+                    syncStatus: activeUser ? 'pending' : 'pending',
+                    firebaseId: existingRecord ? existingRecord.firebaseId : null,
+                    
+                    userId: activeUser ? activeUser.uid : 'offline',
+                    userEmail: activeUser ? activeUser.email : 'offline'
+                };
+
+                await db.saveRecord(record);
+                
+                if (activeUser) {
+                    await db.addToSyncQueue(record.id, 'sync', record);
+                }
+
+                clearForm();
+                await loadRecords();
+                await updateStorageUsage();
+
+                if (activeUser && navigator.onLine) {
+                    await processSyncQueue();
+                }
+
+                await checkNotifications();
+
+                alert(`✅ Property record saved successfully!\nID: ${record.propertyId}`);
+                addLogEntry(`Property saved: ${record.propertyId}`, "success");
+
+            } catch (error) {
+                console.error("Save error:", error);
+                alert(`Save failed: ${error.message}`);
+                addLogEntry(`Save failed: ${error.message}`, "error");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '💾 Save Record';
+            }
+        }
+
+        function clearForm() {
+            isEditingRevision = false;
+            originalCoordinates = null;
+            
+            const dataCollector = document.getElementById('dataCollector').value;
+            
+            document.getElementById('landForm').reset();
+            document.getElementById('titledFields').classList.remove('show');
+            
+            uploadedDocuments = [];
+            document.getElementById('documentList').innerHTML = '';
+            document.getElementById('documentError').classList.remove('show');
+            
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('collectionDate').value = today;
+            document.getElementById('dataCollector').value = dataCollector;
+            
+            currentEditId = null;
+            
+            generateRecordId();
+        }
+
+        // =========================================================================
+        // DATA DISPLAY FUNCTIONS
+        // =========================================================================
+        async function loadRecords() {
+            records = await db.getAllRecords();
+            displayRecords();
+            updateStats();
+        }
+
+        function displayRecords() {
+            const tbody = document.getElementById('recordsTableBody');
+            
+            if (records.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 15px;">No records found</td></tr>';
+                return;
+            }
+
+            const sorted = [...records].sort((a, b) => 
+                new Date(b.collectionDate) - new Date(a.collectionDate)
+            ).slice(0, 20); // Show more records
+
+            tbody.innerHTML = sorted.map(record => {
+                const location = `${record.village || ''}, ${record.district || ''}`;
+                const docCount = record.documents ? record.documents.length : 0;
+                
+                let statusBadge = '<span class="badge badge-pending">Pending</span>';
+                if (record.status === 'approved') statusBadge = '<span class="badge badge-approved">Approved</span>';
+                if (record.status === 'rejected') statusBadge = '<span class="badge badge-rejected">Rejected</span>';
+                
+                return `
+                <tr onclick="previewRecord('${record.id}')">
+                    <td><small>${record.propertyId}</small></td>
+                    <td><small>${location.substring(0, 20)}</small></td>
+                    <td><small>${(record.ownershipDetails || '').substring(0, 15)}...</small></td>
+                    <td><small>${record.area.toFixed(2)} ha</small></td>
+                    <td>${statusBadge}</td>
+                    <td>${docCount > 0 ? `<span class="badge badge-docs">${docCount}</span>` : '-'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-secondary" onclick="event.stopPropagation(); editRecord('${record.id}')">✏️</button>
+                        <button class="btn btn-sm btn-danger" onclick="event.stopPropagation(); deleteRecord('${record.id}')">🗑️</button>
+                    </td>
+                </tr>
+            `}).join('');
+        }
+
+        function updateStats() {
+            const total = records.length;
+            const area = records.reduce((sum, r) => sum + (r.area || 0), 0).toFixed(1);
+            const titled = records.filter(r => r.registrationType === 'titled').length;
+
+            document.getElementById('headerTotalParcels').textContent = total;
+            document.getElementById('headerTotalArea').textContent = area;
+            document.getElementById('headerTitled').textContent = titled;
+            document.getElementById('recordCount').textContent = `${total} records`;
+        }
+
+        async function refreshDataDisplay() {
+            await loadRecords();
+            await updateStorageUsage();
+            await updateSyncStats();
+        }
+
+        function refreshRecords() {
+            loadRecords();
+        }
+
+        // =========================================================================
+        // RECORD MANAGEMENT
+        // =========================================================================
+        async function previewRecord(id) {
+            const record = await db.getRecord(id);
+            if (!record) return;
+
+            const previewPanel = document.getElementById('previewPanel');
+            const content = document.getElementById('previewContent');
+            
+            content.innerHTML = `
+                <div class="preview-item"><span class="preview-label">ID:</span> <span class="preview-value">${record.propertyId}</span></div>
+                <div class="preview-item"><span class="preview-label">Reg:</span> <span class="preview-value">${record.registrationType}</span></div>
+                <div class="preview-item"><span class="preview-label">Plot/Block:</span> <span class="preview-value">${record.plotNumber || '-'}/${record.blockNumber || '-'}</span></div>
+                <div class="preview-item"><span class="preview-label">Location:</span> <span class="preview-value">${record.village}, ${record.parish}</span></div>
+                <div class="preview-item"><span class="preview-label">District:</span> <span class="preview-value">${record.district}</span></div>
+                <div class="preview-item"><span class="preview-label">Owner:</span> <span class="preview-value">${record.ownershipDetails.substring(0, 25)}...</span></div>
+                <div class="preview-item"><span class="preview-label">Land Use:</span> <span class="preview-value">${record.landUseType}</span></div>
+                <div class="preview-item"><span class="preview-label">Tenure:</span> <span class="preview-value">${record.tenureType}</span></div>
+                <div class="preview-item"><span class="preview-label">Area:</span> <span class="preview-value">${record.area} Ha</span></div>
+                <div class="preview-item"><span class="preview-label">Coordinates:</span> <span class="preview-value">${record.latitude ? record.latitude.substring(0,8)+'..., '+record.longitude.substring(0,8)+'...' : '-'}</span></div>
+                <div class="preview-item"><span class="preview-label">GPS Acc:</span> <span class="preview-value">${record.gpsAccuracy || 'N/A'}m</span></div>
+                <div class="preview-item"><span class="preview-label">Collector:</span> <span class="preview-value">${record.dataCollector}</span></div>
+                <div class="preview-item"><span class="preview-label">Date:</span> <span class="preview-value">${record.collectionDate}</span></div>
+                <div class="preview-item"><span class="preview-label">Status:</span> <span class="preview-value" style="color: ${record.status === 'approved' ? '#27ae60' : record.status === 'rejected' ? '#e74c3c' : '#f39c12'}">${record.status}</span></div>
+                ${record.documents && record.documents.length > 0 ? 
+                    `<div class="preview-item" style="grid-column: span 2;"><span class="preview-label">Documents:</span> ${record.documents.length} file(s)</div>` : ''}
+                ${record.isRevised ? 
+                    `<div class="preview-item" style="grid-column: span 2; background: #fff3e0; padding: 5px; border-radius: 3px;">
+                        <span class="preview-label">Revision ${record.revisionNumber} - Previously ${record.previousStatus}</span>
+                    </div>` : ''}
+            `;
+            
+            previewPanel.style.display = 'block';
+        }
+
+        function hidePreview() {
+            document.getElementById('previewPanel').style.display = 'none';
+        }
+
+        async function editRecord(id) {
+            const record = await db.getRecord(id);
+            if (!record) return;
+
+            currentEditId = id;
+            
+            if (autoGpsEnabled) {
+                autoGpsEnabled = false;
+                document.getElementById('autoGpsCheckbox').checked = false;
+                document.getElementById('autoGpsToggle').classList.remove('active');
+            }
+            manualMarkerPlaced = true;
+
+            // Fill form
+            document.getElementById('recordIdDisplay').value = record.propertyId || '';
+            
+            setRegistrationType(record.registrationType || 'titled');
+            
+            document.getElementById('plotNumber').value = record.plotNumber || '';
+            document.getElementById('blockNumber').value = record.blockNumber || '';
+            document.getElementById('registeredProprietor').value = record.registeredProprietor || '';
+            
+            if (record.documents) {
+                uploadedDocuments = record.documents;
+                refreshDocumentList();
+            }
+            
+            document.getElementById('district').value = record.district || '';
+            document.getElementById('subcounty').value = record.subcounty || '';
+            document.getElementById('parish').value = record.parish || '';
+            document.getElementById('village').value = record.village || '';
+            document.getElementById('ownershipDetails').value = record.ownershipDetails || '';
+            
+            document.getElementById('landUseType').value = record.landUseType || '';
+            document.getElementById('tenureType').value = record.tenureType || '';
+            document.getElementById('area').value = record.area || '';
+            
+            document.getElementById('remarks').value = record.remarks || '';
+            
+            document.getElementById('dataCollector').value = record.dataCollector || '';
+            document.getElementById('collectionDate').value = record.collectionDate || new Date().toISOString().split('T')[0];
+
+            if (record.latitude && record.longitude && map && mapInitialized) {
+                setMarker(parseFloat(record.latitude), parseFloat(record.longitude), 'edit');
+                map.setView([record.latitude, record.longitude], 16);
+            }
+
+            isEditingRevision = true;
+            originalCoordinates = {
+                lat: record.latitude,
+                lng: record.longitude,
+                source: record.positionSource || 'Original',
+                accuracy: record.gpsAccuracy
+            };
+
+            hidePreview();
+        }
+
+        async function deleteRecord(id) {
+            if (!confirm('Delete this record?')) return;
+
+            const record = await db.getRecord(id);
+            await db.deleteRecord(id);
+
+            if (record.firebaseId && currentFirebaseUser) {
+                await db.addToSyncQueue(id, 'delete', record);
+            }
+
+            await loadRecords();
+            hidePreview();
+            addLogEntry(`Record ${record.propertyId} deleted`, "warning");
+
+            if (currentFirebaseUser && navigator.onLine) {
+                await processSyncQueue();
+            }
+        }
+
+        // =========================================================================
+        // STORAGE MANAGEMENT (from LAVMIS)
+        // =========================================================================
+        async function updateStorageUsage() {
+            const estimate = await db.getStorageEstimate();
+            if (estimate) {
+                const usageMB = (estimate.usage / 1024 / 1024).toFixed(2);
+                const quotaMB = (estimate.quota / 1024 / 1024).toFixed(2);
+                const percent = Math.min((estimate.usage / estimate.quota) * 100, 100);
+                
+                document.getElementById('storageFill').style.width = `${percent}%`;
+                document.getElementById('storageUsed').textContent = `${usageMB} MB`;
+                document.getElementById('storageTotal').textContent = `${quotaMB} MB total`;
+            }
+        }
+
+        async function clearAllData() {
+            if (confirm("⚠️ WARNING: This will delete ALL property data!\n\nThis action CANNOT be undone!\n\nClick OK to proceed.")) {
+                await db.clearDatabase();
+                await loadRecords();
+                addLogEntry("All data cleared", "error");
+                alert("All data has been cleared.");
+            }
+        }
+
+        // =========================================================================
+        // SYNC STATUS
+        // =========================================================================
+        async function updateSyncStats() {
+            if (!currentFirebaseUser) return;
+            
+            const records = await db.getAllRecords();
+            const syncedCount = records.filter(r => r.syncStatus === 'synced').length;
+            const pendingCount = records.filter(r => r.syncStatus !== 'synced').length;
+        }
+
+        // =========================================================================
+        // LOG FUNCTIONS (from LAVMIS)
+        // =========================================================================
+        async function loadLogs() {
+            const logs = await db.getLogs(15);
+            const logContainer = document.getElementById('logContent');
+            
+            logContainer.innerHTML = '';
+            logs.forEach(log => {
+                const logElement = document.createElement('div');
+                logElement.className = `log-entry ${log.type}`;
+                logElement.innerHTML = `
+                    <div class="log-time">${formatTime(log.timestamp)}</div>
+                    <div class="log-message">${log.message}</div>
+                `;
+                logContainer.appendChild(logElement);
+            });
+        }
+
+        function formatTime(timestamp) {
+            const date = new Date(timestamp);
+            return date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) + 
+                   ' ' + date.toLocaleDateString([], {month: 'short', day: 'numeric'});
+        }
+
+        function addLogEntry(message, type = 'info') {
+            db.addLogEntry(message, type);
+            
+            const logContainer = document.getElementById('logContent');
+            const logElement = document.createElement('div');
+            logElement.className = `log-entry ${type}`;
+            logElement.innerHTML = `
+                <div class="log-time">${formatTime(new Date().toISOString())}</div>
+                <div class="log-message">${message}</div>
+            `;
+            logContainer.insertBefore(logElement, logContainer.firstChild);
+            
+            if (logContainer.children.length > 15) {
+                logContainer.removeChild(logContainer.lastChild);
+            }
+        }
+
+        function clearLog() {
+            const logContainer = document.getElementById('logContent');
+            logContainer.innerHTML = '';
+            addLogEntry("Log cleared", "info");
+        }
+
+        // =========================================================================
+        // NOTIFICATIONS
+        // =========================================================================
+        async function checkNotifications() {
+            const notifications = await db.getUnreadNotifications();
+            const badge = document.getElementById('notificationBadge');
+            const count = document.getElementById('notificationCount');
+            const button = document.getElementById('notificationButton');
+            
+            if (notifications.length > 0) {
+                badge.style.display = 'inline-flex';
+                count.textContent = notifications.length;
+                button.classList.add('has-notifications');
+            } else {
+                badge.style.display = 'none';
+                button.classList.remove('has-notifications');
+            }
+        }
+
+        function showAllNotifications() {
+            alert('Notification center - Feature coming soon');
+        }
+
+        // =========================================================================
+        // EXPORT FUNCTIONS
+        // =========================================================================
+        async function exportToCSV() {
+            const records = await db.getAllRecords();
+            if (records.length === 0) {
+                alert('No records to export');
+                return;
+            }
+
+            const headers = [
+                'Property ID', 'Property Name', 'Registration Type', 'Plot Number', 'Block Number',
+                'Registered Proprietor', 'District', 'Subcounty', 'Parish', 'Village',
+                'Owner Details', 'Land Use', 'Tenure', 'Area (Ha)',
+                'Remarks', 'Latitude', 'Longitude', 'GPS Accuracy',
+                'Position Source', 'Data Collector', 'Collection Date', 'Status', 'Revision'
+            ];
+            
+            const rows = records.map(r => [
+                r.propertyId, '', r.registrationType || 'titled', // propertyName intentionally blank
+                r.plotNumber || '', r.blockNumber || '', r.registeredProprietor || '',
+                r.district || '', r.subcounty || '', r.parish || '', r.village || '',
+                r.ownershipDetails || '', r.landUseType || '', r.tenureType || '',
+                r.area || 0,
+                r.remarks || '',
+                r.latitude || '', r.longitude || '', r.gpsAccuracy || '',
+                r.positionSource || '', r.dataCollector || '', r.collectionDate || '',
+                r.status || 'pending', r.isRevised ? 'Yes' : 'No'
+            ].map(f => `"${f || ''}"`).join(','));
+
+            const csv = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `land_inventory_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            addLogEntry(`Exported ${records.length} records to CSV`, 'success');
+        }
+
+        async function exportBackupJSON() {
+            const records = await db.getAllRecords();
+            const logs = await db.getLogs(100);
+            
+            const backup = {
+                version: '1.0',
+                timestamp: new Date().toISOString(),
+                app: 'Government Land Inventory',
+                records: records,
+                logs: logs,
+                metadata: {
+                    totalRecords: records.length,
+                    totalLogs: logs.length,
+                    backupType: 'manual'
+                }
+            };
+            
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `land_inventory_backup_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            addLogEntry(`Backup created: ${records.length} records`, "success");
+        }
+
+        function backupData() {
+            document.getElementById('backupModal').style.display = 'flex';
+        }
+
+        function restoreData() {
+            document.getElementById('restoreModal').style.display = 'flex';
+        }
+
+        async function restoreFromFile() {
+            const fileInput = document.getElementById('restoreFile');
+            if (!fileInput.files.length) {
+                alert("Please select a backup file");
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+            
+            reader.onload = async function(e) {
+                try {
+                    const backup = JSON.parse(e.target.result);
+                    
+                    if (!backup.records || !Array.isArray(backup.records)) {
+                        throw new Error('Invalid backup format');
+                    }
+                    
+                    if (!confirm(`Restore ${backup.records.length} records? This will replace all existing data.`)) {
+                        return;
+                    }
+                    
+                    await db.clearDatabase();
+                    
+                    for (const record of backup.records) {
+                        await db.saveRecord(record);
+                    }
+                    
+                    if (backup.logs) {
+                        for (const log of backup.logs) {
+                            await db.addLogEntry(log.message, log.type || 'info');
+                        }
+                    }
+                    
+                    await loadRecords();
+                    await loadLogs();
+                    hideModal();
+                    
+                    alert(`✅ Restored ${backup.records.length} records successfully`);
+                    addLogEntry(`Restored ${backup.records.length} records from backup`, "success");
+                    
+                } catch (error) {
+                    console.error("Restore error:", error);
+                    alert(`Restore failed: ${error.message}`);
+                }
+            };
+            
+            reader.readAsText(file);
+        }
+
+        function hideModal() {
+            document.getElementById('backupModal').style.display = 'none';
+            document.getElementById('restoreModal').style.display = 'none';
+        }
+
+        // =========================================================================
+        // WINDOW EXPORTS
+        // =========================================================================
+        window.initiateLogout = initiateLogout;
+        window.saveData = saveData;
+        window.setRegistrationType = setRegistrationType;
+        window.setMapLayer = setMapLayer;
+        window.centerOnGPS = centerOnGPS;
+        window.toggleAutoGPS = toggleAutoGPS;
+        window.clearMapLocation = clearMapLocation;
+        window.handleDocumentUpload = handleDocumentUpload;
+        window.removeDocument = removeDocument;
+        window.exportToCSV = exportToCSV;
+        window.clearForm = clearForm;
+        window.syncAllToFirebase = syncAllToFirebase;
+        window.refreshRecords = refreshRecords;
+        window.previewRecord = previewRecord;
+        window.editRecord = editRecord;
+        window.deleteRecord = deleteRecord;
+        window.hidePreview = hidePreview;
+        window.backupData = backupData;
+        window.restoreData = restoreData;
+        window.restoreFromFile = restoreFromFile;
+        window.hideModal = hideModal;
+        window.exportBackupJSON = exportBackupJSON;
+        window.clearLog = clearLog;
+        window.showAllNotifications = showAllNotifications;
+    </script>
+</body>
+</html>
